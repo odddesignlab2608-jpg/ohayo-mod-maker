@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ohayo!｜手を合わせたまま呼吸する実験</title><link rel="stylesheet" href="psd-expression.css">
+<style>
+main{display:block;max-width:1120px}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}.comparison canvas{display:block;width:100%;height:auto;touch-action:none;border:1px solid var(--line);background:var(--paper)}.comparison h2{font-size:17px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:24px}.field input[type=range]{width:100%}.readout{font-family:Barlow,Zen,sans-serif}fieldset{min-width:0}.comparison p{font-size:13px;margin-top:8px}@media(max-width:700px){.comparison,.settings{grid-template-columns:1fr}}
+</style></head><body>
+<div class="notice">関節の試作です。MOD保存にはまだ対応していません。画像と設定は、このPCだけで扱います。</div>
+<header><div><span class="eyebrow">OHAYO! MOTION STUDY</span><h1>手を合わせたまま、息をする。</h1></div><a href="psd-expression.html">PSDの表情選びへ</a></header>
+<main>
+<div class="comparison">
+<section><h2>比較：全体を拡大する呼吸</h2><canvas id="whole" width="432" height="540" aria-label="全体を拡大する従来方式の比較"></canvas><p>体と一緒に、手先の位置も動きます。</p></section>
+<section><h2>試作：両手を一緒に動かし、肩・肘・袖を連動</h2><canvas id="held" width="432" height="540" aria-label="両手を一緒に動かす呼吸。編集する関節を選び、画像を押すと配置できます。"></canvas><p>手の形・向き・合わせた位置関係を保ち、両手全体が上下します。関節の丸は完成画像に入りません。</p></section>
+</div>
+<p id="status" role="status">PNGを選ぶと、比較が始まります。丸の初期位置は「とわさん」の仮設定です。</p><p id="error" role="alert" hidden></p>
+<div class="settings">
+<section class="paper"><span class="eyebrow">01 · DRAWING</span><h2>絵を入れて、見比べる。</h2>
+<label class="field">基本表情のPNG<input id="image" type="file" accept="image/png"></label><p class="small">絵は4:5の枠に収めます。原本は変更しません。「とわさん」向けの実験です。他の姿では関節に加え、頭・腰の固定範囲も見直す必要があります。</p>
+<fieldset id="expressions" disabled><label class="field">別の表情のPNG（任意）<input id="smile-image" type="file" accept="image/png"></label><label class="field">表示する表情<select id="expression"><option value="normal">基本表情</option><option id="smile-option" value="smile" disabled>表情2（PNGを選んでください）</option></select></label><p id="expression-info" class="small" role="status">追加表情はまだ登録していません。</p><label class="check"><input id="expression-overlay" type="checkbox"><span>基本表情を薄く重ねて位置を確認</span></label><p class="small">同じキャンバス・同じ体と立ち位置で、目・口などを変えたPNGを用意します。表情の意味は作者が決めます。関節と回転の設定は共通です。基本の画像を開き直すと、前の追加表情を外します。</p></fieldset>
+<fieldset id="motion" disabled><div class="actions"><button id="play" class="button">一時停止</button></div>
+<label class="field">呼吸の量 <output id="amount-label">0.6%</output><input id="amount" type="range" min="0" max="2" step="0.1" value="0.6"></label>
+<label class="field">手の追従 <output id="hand-follow-label">50%</output><input id="hand-follow" type="range" min="0" max="100" step="5" value="50"></label><p class="small">0%は手を固定。50%は肩が上がる量の半分、両手を一緒に持ち上げます。</p>
+<label class="field">腕の動かし方<select id="method"><option value="rotation">肩・肘を軸に回転（新しい試作）</option><option value="pull">周りを引っ張る（前の試作）</option></select></label><p class="small">上腕は肩、前腕は肘を軸に回します。1枚絵なので、回転の影響を周りと混ぜて袖のつなぎ目をなじませます。</p>
+<label class="field">関節の動きの強さ <output id="rotation-label">100%</output><input id="rotation-gain" type="range" min="0" max="200" step="5" value="100"></label><p class="small">0%は腕の回転なし、100%はこれまでの動き。角度だけを増やすと両手が離れるため、肩と手の動きを調整して関節を計算し直します。関節の移動は画像高の2%までです。</p>
+<label class="field">呼吸の途中を確認<input id="phase" type="range" min="0" max="100" value="0"></label>
+<label class="check"><input id="guides" type="checkbox" checked><span>関節と、手を保つ枠を表示</span></label>
+<p id="metrics" class="readout small"></p>
+</fieldset></section>
+<section class="paper"><span class="eyebrow">02 · CONTACT AND JOINTS</span><h2>肩・肘・手首を合わせる。</h2>
+<p class="small">肘は最初の曲がり方の基準です。肩が上がった分を、肘の曲がりで吸収します。関節は解剖学的に自動検出したものではありません。</p>
+<fieldset id="editing" disabled><label class="field">配置する点<select id="point"></select></label>
+<p class="small">右の絵を押して配置。丸の近くからドラッグもできます。点を変えると動きを止めて確認します。枠の左上・右下も指定できます。</p>
+<div class="fields"><label class="field">左から（%）<input id="point-x" type="number" min="0" max="100" step="0.1"></label><label class="field">上から（%）<input id="point-y" type="number" min="0" max="100" step="0.1"></label></div>
+<div class="actions"><button id="save" class="button">関節設定を保存</button><button id="reset" class="button">仮の位置に戻す</button></div>
+<label class="field">関節設定を開く<input id="settings-file" type="file" accept=".json"></label></fieldset>
+<p class="small muted">設定には関節・手の枠・動きの調整値を保存します。表情の画像は含めないので別に保管し、再開時に選び直してください。今の袖の変形は1枚絵を滑らかに動かす実験で、服のしわを描き直す機能ではありません。元メーカーやアプリにはまだ入りません。</p>
+</section></div>
+</main>
+<script src="js/structure.js"></script><script src="js/export.js"></script><script src="js/joint_lab.js"></script><script src="js/joint_expressions.js"></script><script src="js/joint_lab_app.js"></script>
+</body></html>

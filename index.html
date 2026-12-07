@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Ohayo! MOD メーカー</title>
+<style>
+  @font-face {font-family:ZenMaruGothic;src:url('assets/fonts/ZenMaruGothic-Bold.ttf');font-weight:700}
+  .home-options {padding:8px 12px;background:var(--card);border-radius:10px;margin:6px 0;font-size:12px}
+  .home-options select {width:100%;margin:6px 0}
+  .home-options label {display:inline-flex;align-items:center;gap:4px;margin:4px}
+  .notes-controls {display:grid;gap:8px;margin:12px 0}
+  .notes-controls textarea {height:80px;font:inherit}
+  #work-notes-list li {margin:8px 0;overflow-wrap:anywhere}
+  #work-notes-list button {margin-left:8px}
+  #work-source-record {white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:250px;overflow:auto}
+
+  :root {
+    --paper: #F5EDE0; --wood: #8B5E3C; --ink: #3B2A20; --ink-soft: #7A6455;
+    --accent: #C8553D; --stamp: #B23A2E; --line: #E3D3BF; --card: #FFFDF8;
+    --error: #B23A2E; --warn: #9A6A00; --ok: #2f7d4a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-size: 15px; line-height: 1.6;
+    display: grid; grid-template-columns: minmax(340px, 42%) 1fr; grid-template-rows: 100vh;
+  }
+  @media (max-width: 860px) { body { display: block; } .stage-col { position: static; height: auto; } #preview { height: 60vh; } }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---- 左：プレビュー（固定） ---- */
+  .stage-col { display: flex; flex-direction: column; padding: 16px; gap: 10px; height: 100vh; position: sticky; top: 0; border-right: 1px solid var(--line); background: #efe5d6; }
+  .brand h1 { margin: 0; font-size: 22px; color: var(--stamp); }
+  .brand p { margin: 0; font-size: 12px; color: var(--ink-soft); }
+  .view-switch { display: flex; gap: 6px; }
+  .view-switch button { flex: 1; border: 1.5px solid var(--wood); background: transparent; color: var(--wood); border-radius: 999px; padding: 3px 0; font-size: 13px; font-weight: 700; }
+  .view-switch button.on { background: var(--wood); color: #fff; }
+  #preview { flex: 1; min-height: 0; width: 100%; display: block; border-radius: 14px; background: var(--paper); }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  .controls button, #slot-buttons button { border: 1.5px solid var(--accent); background: #fff; color: var(--accent); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; }
+  .controls button.on { background: var(--accent); color: #fff; }
+  .controls button:disabled, #slot-buttons button:disabled { border-color: var(--line); color: #c9b9a4; background: transparent; cursor: default; }
+  .controls label { display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+  #slot-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preview-mode { flex-shrink: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card); }
+  .preview-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .preview-mode label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; min-height: 44px; }
+  .preview-mode input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .preview-mode button { border: 1px solid var(--wood); border-radius: 999px; padding: 6px 12px; background: var(--card); color: var(--wood); }
+  .preview-mode p { margin: 2px 0 0; font-size: 12px; color: var(--ink-soft); }
+  .mini { font-size: 12px; color: var(--ink-soft); }
+
+  /* ---- 右：タブ ---- */
+  .work-col { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+  nav.tabs { display: flex; gap: 4px; padding: 14px 20px 0; flex-wrap: wrap; }
+  nav.tabs button { border: 0; border-radius: 12px 12px 0 0; padding: 8px 14px; background: transparent; color: var(--ink-soft); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  nav.tabs button .no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--ink); font-size: 12px; }
+  nav.tabs button.on { background: var(--card); color: var(--ink); }
+  nav.tabs button.on .no { background: var(--wood); color: #fff; }
+  nav.tabs button:disabled { opacity: .4; cursor: default; }
+  nav.tabs .mark { font-size: 12px; }
+  .mark.ok { color: var(--ok); } .mark.ng { color: var(--error); } .mark.warn { color: var(--warn); }
+  .panel-wrap { flex: 1; min-height: 0; overflow: auto; background: var(--card); margin: 0 20px; border-radius: 0 16px 16px 16px; border: 1px solid var(--line); }
+  .panel { display: none; padding: 20px 24px 28px; }
+  .panel.on { display: block; }
+  .panel h2 { margin: 0 0 4px; font-size: 20px; }
+  .hint { color: var(--ink-soft); font-size: 13px; margin: 0 0 14px; }
+  footer.nav { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px 16px; gap: 12px; }
+  footer.nav button { border: 1.5px solid var(--wood); background: #fff; color: var(--wood); border-radius: 999px; padding: 8px 22px; font-weight: 700; }
+  footer.nav button.next { background: var(--wood); color: #fff; }
+  footer.nav button:disabled { opacity: .35; cursor: default; }
+  #status { color: var(--wood); font-weight: 700; font-size: 14px; flex: 1; text-align: center; }
+
+  .drop { border: 2px dashed var(--line); border-radius: 14px; padding: 22px; text-align: center; color: var(--ink-soft); transition: .15s; }
+  #psd-drop { margin-bottom: 12px; }
+  #png-blink { margin-top: 12px; }
+  #overlay-psd-control[hidden], #blink-enabled-control[hidden], #png-closed-clear[hidden] { display: none; }
+  .drop.over { border-color: var(--accent); background: #fff3ee; color: var(--ink); }
+  .drop strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+  .file-btn { display: inline-block; margin-top: 6px; padding: 6px 16px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent); cursor: pointer; font-weight: 700; background: #fff; }
+  .file-btn input { display: none; }
+  .or { text-align: center; color: var(--ink-soft); font-size: 13px; margin: 14px 0 8px; }
+  #source-info { margin-top: 8px; font-weight: 700; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin: 8px 0; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); flex: 1 1 200px; }
+  input[type=text], select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  #report ul, .problems { margin: 4px 0 8px; padding-left: 20px; }
+  #report .error, .problems li { color: var(--error); }
+  #report .warning { color: var(--warn); }
+  .error-title { color: var(--error); font-weight: 700; margin: 10px 0 0; }
+  .warning-title { color: var(--warn); font-weight: 700; margin: 10px 0 0; }
+  .ok { color: var(--ok); font-weight: 700; margin: 10px 0 0; }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .gallery figure { margin: 0; background: repeating-conic-gradient(#f1e8db 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .gallery canvas { width: 100%; height: 96px; object-fit: contain; display: block; }
+  .gallery figcaption { font-size: 11px; color: var(--ink-soft); word-break: break-all; line-height: 1.3; margin-top: 4px; }
+  .gallery h3 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 14px; color: var(--wood); }
+
+  #settings label { display: grid; grid-template-columns: 180px 1fr 80px; align-items: center; gap: 10px; font-size: 14px; margin: 6px 0; }
+  #maker-joint { margin-top:24px; border-top:1px solid var(--line); padding-top:12px; }
+  #maker-joint summary { cursor:pointer; }
+  #maker-joint label:has(input[type=checkbox]) { display:flex; }
+  #maker-joint input:not([type=checkbox]), #maker-joint select { min-width:0; width:100%; }
+  #maker-joint .hint { margin-top:10px; }
+  #maker-joint .joint-detail { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 4px; }
+  #settings output { color: var(--wood); font-weight: 700; text-align: right; }
+  #settings .motion-switch { display:flex; gap:10px; width:fit-content; cursor:pointer; }
+  #settings .motion-switch input { width:20px; height:20px; }
+  .group-title { font-weight: 700; color: var(--wood); margin: 16px 0 2px; font-size: 14px; }
+  .hair-row { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 6px; }
+  .hair-name { font-weight: 700; font-size: 13px; }
+
+  .voice-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .voice-card.over { border-color: var(--accent); background: #fff3ee; }
+  .voice-card h3 { margin: 0; font-size: 16px; }
+  .voice-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .voice-card header small { color: var(--ink-soft); font-size: 12px; margin-left: 8px; }
+  .voice-card .hint { margin: 6px 0; }
+  .voice-card .file-btn { margin: 0; }
+  .voice-card .file-btn:has(input:disabled) { opacity: .5; cursor: default; }
+  .voice-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-top: 1px dashed var(--line); }
+  .voice-row button { border: 1px solid var(--wood); color: var(--wood); background: var(--card); border-radius: 10px; padding: 7px 10px; min-height: 40px; }
+  .voice-name { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+  .voice-name small { display: block; color: var(--ink-soft); font-size: 12px; }
+  .voice-name .long { color: var(--warn); }
+  .voice-row .voice-move { width: 100%; }
+  .voice-row .voice-move summary, .voice-bulk summary { cursor: pointer; font-size: 13px; }
+  .voice-row .voice-move select { margin-top: 6px; }
+  .voice-bulk { margin-top: 22px; }
+  .voice-bulk .drop { margin-top: 10px; }
+
+  .stamp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; }
+  @media (max-width: 1100px) { .stamp-layout { grid-template-columns: 1fr; } }
+  .choice { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .choice label { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 14px; cursor: pointer; font-weight: 700; }
+  .choice input { display: none; }
+  .choice label:has(input:checked) { border-color: var(--accent); background: #fff3ee; color: var(--accent); }
+  .choice label:has(input:disabled) { opacity: .4; cursor: default; }
+  .stamp-opts { display: none; }
+  .stamp-opts.on { display: block; }
+  .stamp-previews { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .stamp-previews canvas { border-radius: 12px; border: 1px solid var(--line); }
+
+  .primary { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; }
+  .primary:disabled { background: var(--line); cursor: default; }
+  .checklist { list-style: none; padding: 0; margin: 0 0 16px; }
+  .checklist li { padding: 4px 0; }
+  details summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; margin-top: 12px; }
+  textarea { width: 100%; height: 260px; font: 12px/1.4 Consolas, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .project-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 20px 0; }
+  .project-bar button, #placement-reset { min-height: 44px; border: 1.5px solid var(--wood); border-radius: 10px; background: var(--card); color: var(--ink); padding: 6px 12px; }
+  .project-bar .file-btn { margin: 0; min-height: 44px; }
+  #draft-status { width: 100%; font-size: 13px; color: var(--ink-soft); }
+
+  /* A quiet, four-step workbench. */
+  body {font-size:17px;grid-template-columns:minmax(360px,44%) 1fr;}
+  button, .file-btn, select, summary {min-height:44px;}
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, .file-btn:focus-within {outline:3px solid #075f86;outline-offset:3px;}
+  nav.tabs {flex-wrap:nowrap;padding:16px 20px 0;gap:6px;}
+  nav.tabs button {flex:1;justify-content:center;padding:12px 8px;font-size:16px;}
+  .panel {padding:24px;}.panel h2{font-size:24px;margin-bottom:20px;}
+  .group-title {font-size:18px;margin:28px 0 12px;}
+  #settings label {grid-template-columns:140px minmax(80px,1fr) 70px;min-height:48px;font-size:16px;}
+  input[type=range]{width:100%;min-width:0;accent-color:var(--accent);height:32px;}
+  .optional {border-top:1px solid var(--line);margin:20px 0;padding:8px 0;}
+  details summary {font-size:16px;color:var(--ink);padding:10px 0;}
+  .hair-row {border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;}
+  .hair-name {display:flex;align-items:center;gap:16px;font-size:18px;}
+  .part-thumb {width:72px;height:72px;object-fit:contain;background:#efe5d6;border-radius:12px;}
+  .view-switch button,.controls button{min-height:44px;font-size:15px;}
+  .project-bar{padding-bottom:8px;}.project-bar button,.project-bar .file-btn {font-size:14px;}
+  #preview {touch-action:none;}
+  #mj-metrics{display:none;}
+  .preview-mode {margin:12px 0;}
+  @media(max-width:860px){body{display:block}.stage-col{position:relative;height:52vh;min-height:330px;border-right:0;padding:10px}.brand h1{font-size:18px}.stage-col #preview{height:auto}.work-col{height:auto;min-height:48vh}.panel-wrap{overflow:visible;margin:0 10px}nav.tabs{padding:10px 10px 0}nav.tabs button{font-size:14px}.stage-col>.mini,.stage-col>#slot-buttons{display:none}.panel{padding:18px}#settings label{grid-template-columns:110px minmax(60px,1fr) 62px}.project-bar{padding:10px}.brand{display:none}}
+</style>
+</head>
+<body>
+<div class="stage-col">
+<div class="brand">
+<h1>Ohayo! MOD メーカー</h1>
+</div>
+<div class="view-switch">
+<button class="on" data-view="full">全身</button>
+<button data-view="home">お店</button>
+<button data-view="face">顔</button>
+</div>
+<details class="home-options" hidden="" id="home-options">
+<summary>ホームの表示条件</summary>
+<select aria-label="確認する端末条件" id="home-profile"></select>
+<label class="file-btn">実機の表示情報JSONを開く<input accept=".json,application/json" id="home-profile-file" type="file"/></label>
+<p id="home-profile-status" role="status">実機の表示条件を利用します</p>
+<label><input checked="" id="home-show-ui" type="checkbox"/>日付とボタンを表示</label>
+<label><input id="home-show-guides" type="checkbox"/>人物枠とカウンター上端</label>
+<label><input id="home-show-hidden" type="checkbox"/>カウンターに隠れる下側を透かす</label>
+</details>
+<canvas id="preview"></canvas>
+<div class="controls">
+<button disabled="" id="btn-praise">ほめる</button>
+<button disabled="" id="btn-talk">しゃべる</button>
+<button disabled="" id="btn-blink">まばたき</button>
+<label id="overlay-psd-control"><input id="overlay-psd" type="checkbox"/>PSD と重ねる</label>
+</div>
+<div class="mini">ボイスを鳴らす（口の動きも確かめられます）</div>
+<div id="slot-buttons"></div>
+</div>
+<div class="work-col">
+<div class="project-bar">
+<button disabled="" id="undo">元に戻す</button><button disabled="" id="redo">やり直す</button>
+<button disabled="" id="project-save">途中で保存</button>
+<label class="file-btn">制作ファイルを開く<input accept=".ohayo-project,application/json" id="project-file" type="file"/></label>
+<button disabled="" id="draft-restore">前の続き</button>
+<div aria-live="polite" id="draft-status" role="status">自動保存の準備中…</div>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<div class="panel-wrap">
+<section class="panel" data-tab="source" data-title="開く">
+<h2>開く</h2>
+<div class="drop" id="psd-drop">
+<strong>PSDから作る</strong>
+        <label class="file-btn">PSDを選ぶ<input accept=".psd" id="psd-file" type="file"/></label>
+</div>
+<div class="drop" id="png-drop">
+<strong>透過PNGから作る</strong>
+<label class="file-btn">通常のPNGを選ぶ<input accept=".png,image/png" id="png-file" type="file"/></label>
+</div>
+<div id="png-blink" hidden>
+<p class="hint">目を閉じた全身のPNGがあれば追加できます。通常の絵と同じキャンバスサイズ・位置で書き出してください。</p>
+<label class="file-btn">閉じ目のPNGを選ぶ<input accept=".png,image/png" id="png-closed-file" type="file"/></label>
+<button class="file-btn" id="png-closed-clear" type="button" hidden>閉じ目を外す</button>
+</div>
+<div id="report" role="status"></div>
+<p class="or">または</p>
+<div class="drop" id="zip-drop">
+<strong>作ったキャラを開く</strong><br/><label class="file-btn">キャラを選ぶ<input accept=".ohayo,.zip" id="zip-file" type="file"/></label>
+</div>
+<div id="source-info"></div>
+<details class="optional" id="psd-export-size"><summary>画像の大きさ</summary><div class="row">
+<label class="field" style="flex: 0 1 260px">書き出す幅（パーツの大きさ）
+          <select id="export-width">
+<option selected="" value="1080">1080px（ふつう）</option>
+<option value="1440">1440px（大きめ）</option>
+<option value="720">720px（軽め）</option>
+</select>
+</label>
+</div></details><details class="optional"><summary>絵の部品を見る</summary>
+<p class="hint">書き出す画像を確認できます。</p>
+<details>
+<summary>補完・仮流用の記録</summary>
+<p class="hint">加工した部品と内容を残します。制作途中の保存と元に戻す操作に対応し、完成データには入れません。絵を自動で描き足す機能ではありません。</p>
+<div class="notes-controls">
+<select aria-label="記録するパーツ" id="work-note-part"></select>
+<select aria-label="加工の種類" id="work-note-kind"><option value="derived">仮補完・変形</option><option value="placeholder">既存パーツの仮流用</option><option value="manual">手で描き足し</option><option value="original">原画のまま</option></select>
+<textarea id="work-note-text" placeholder="例：半目を開き目から圧縮して仮作成"></textarea>
+<button id="work-note-add" type="button">この部品の記録を追加</button>
+<label class="file-btn">制作記録JSONを開く<input accept=".json,application/json" id="work-record-file" type="file"/></label>
+<button id="work-note-download" type="button">補完記録をJSONで保存</button>
+<p id="work-note-status" role="status"></p>
+</div>
+<ul id="work-notes-list"></ul>
+<details><summary>元の制作記録</summary><pre id="work-source-record"></pre></details>
+</details>
+<div class="gallery" id="gallery"></div>
+</details></section>
+<section class="panel" data-tab="motion" data-title="動かす" id="settings">
+<h2>動かす</h2>
+<div class="group-title">お店での位置</div>
+<label>大きさ <input data-unit=" %" id="home-scale" max="200" min="50" step="0.01" type="range" value="100"/><output></output></label>
+<label>左右（＋で右） <input data-unit=" %" id="home-x" max="50" min="-50" step="0.01" type="range" value="0"/><output></output></label>
+<label>上下（＋で下） <input data-unit=" %" id="home-y" max="50" min="-50" step="0.01" type="range" value="0"/><output></output></label>
+<button id="placement-reset" type="button">配置を初期値に戻す</button>
+<div class="group-title">体のゆれ</div>
+<label class="motion-switch"><input checked id="breath-enabled" data-motion="breath" type="checkbox"/>使う</label>
+<label>ゆっくりさ <input data-unit=" 秒" id="breath-period" max="6" min="2" step="0.1" type="range"/><output></output></label>
+<label>大きさ <input data-unit=" %" id="breath-scale" max="3" min="0" step="0.1" type="range"/><output></output></label>
+<div id="blink-settings">
+<div class="group-title">まばたき</div>
+<label class="motion-switch" id="blink-enabled-control"><input checked data-motion="blink" type="checkbox"/>使う</label>
+<label>間隔（短いとき） <input data-unit=" 秒" id="blink-min" max="8" min="1" step="0.5" type="range"/><output></output></label>
+<label>間隔（長いとき） <input data-unit=" 秒" id="blink-max" max="10" min="1" step="0.5" type="range"/><output></output></label>
+<label>閉じる速さ <input data-unit=" 倍" id="blink-speed" max="2" min="0.5" step="0.1" type="range"/><output></output></label>
+</div>
+<div id="mouth-settings">
+<div class="group-title">口の動き</div>
+<label class="motion-switch"><input checked data-motion="mouth" type="checkbox"/>使う</label>
+<label>速さ <input data-unit=" 回/秒" id="flap-fps" max="16" min="4" step="1" type="range"/><output></output></label>
+</div>
+<div hidden="" id="iris-row">
+<div class="group-title">黒目</div>
+<label class="motion-switch"><input checked data-motion="gaze" type="checkbox"/>使う</label>
+<input id="iris-offset" type="hidden"/>
+<label>左への上限 <input data-unit=" px" id="iris-left" max="30" min="0" step="0.5" type="range"/><output></output></label>
+<label>右への上限 <input data-unit=" px" id="iris-right" max="30" min="0" step="0.5" type="range"/><output></output></label>
+<label>上への上限 <input data-unit=" px" id="iris-up" max="30" min="0" step="0.5" type="range"/><output></output></label>
+<label>下への上限 <input data-unit=" px" id="iris-down" max="30" min="0" step="0.5" type="range"/><output></output></label>
+<div><button id="iris-test-left" type="button">左端を試す</button> <button id="iris-test-right" type="button">右端を試す</button> <button id="iris-test-up" type="button">上端を試す</button> <button id="iris-test-down" type="button">下端を試す</button> <button id="iris-test-auto" type="button">自動に戻す</button></div>
+</div>
+<div class="group-title">髪・腕の動き</div>
+<div id="rig-settings"></div>
+<p id="motion-error" role="alert" style="color:var(--error)"></p>
+<div id="hair-settings"></div>
+<p class="hint" id="hair-empty">動かせる部品はありません</p>
+<details id="maker-joint"><summary class="group-title">腕の位置を試す</summary>
+<p class="hint">この調整はお試し用です。アプリには反映されません。</p>
+<fieldset disabled="" id="mj-fields" style="border:0;padding:0;margin:0">
+<label>関節の動きの強さ <input data-unit=" %" id="mj-gain" max="200" min="0" step="5" type="range"/><output id="mj-gain-out"></output></label>
+<details class="joint-detail"><summary>体のゆれと手の動きを細かく調整</summary>
+<label>手の動き <input data-unit=" %" id="mj-follow" max="100" min="0" step="5" type="range"/><output id="mj-follow-out"></output></label>
+<label>肩の体のゆれ量 <input data-unit=" %" id="mj-amount" max="2" min="0" step="0.1" type="range"/><output id="mj-amount-out"></output></label>
+<label>体のゆれの秒数 <input data-unit=" 秒" id="mj-period" max="6" min="2" step="0.1" type="range"/></label>
+</details>
+<details class="joint-detail" open=""><summary>関節の位置を合わせる</summary>
+<button id="mj-play" type="button">止める</button>
+<p class="hint">左右はキャラから見た向きです。</p><label>位置を合わせる丸 <select id="mj-edit"><option value="">指定しない</option><option value="0">左肩</option><option value="1">左ひじ</option><option value="2">左手首</option><option value="3">右肩</option><option value="4">右ひじ</option><option value="5">右手首</option><option value="6">手の枠：左上</option><option value="7">手の枠：右下</option></select></label>
+<div hidden="" id="mj-coordinates"><p class="hint">絵を押すか、丸を動かしてください。</p><label>左から（%）<input id="mj-x" max="100" min="0" step="0.1" type="number"/></label><label>上から（%）<input id="mj-y" max="100" min="0" step="0.1" type="number"/></label></div>
+<label><input checked="" id="mj-guides" type="checkbox"/> 関節の丸と手の範囲を表示</label>
+</details>
+<details class="joint-detail"><summary>表情を追加・切り替える</summary>
+<label>表示する表情 <select id="mj-active"><option value="normal">基本表情</option><option disabled="" value="smile">表情2（未登録）</option></select></label>
+<label>この表情の名前 <input id="mj-name" maxlength="20" placeholder="作者が名前を付けてください" type="text"/></label>
+<label>別の表情のPNG <input accept="image/png" id="mj-alternate" type="file"/></label>
+<p class="hint">同じ大きさ・同じ位置の別表情PNGを選び、作者が表情名を付けます。</p>
+</details>
+<p class="hint" id="mj-metrics"></p>
+</fieldset>
+<p hidden="" id="mj-error" role="alert" style="color:#a32920"></p>
+</details>
+<details class="optional"><summary>腕の位置を試す</summary><div class="preview-mode">
+<div class="preview-mode-row">
+<label><input aria-describedby="preview-mode-status" disabled="" id="mj-enable" type="checkbox"/> 腕を試す</label>
+<button disabled="" id="joint-settings" type="button">位置を合わせる</button>
+</div>
+<p aria-live="polite" id="preview-mode-status" role="status">キャラを読み込むと使えます</p>
+</div></details></section><section class="panel" data-tab="info" data-title="仕上げる">
+<h2>名前とハンコ</h2>
+<div class="row">
+<label class="field">キャラの名前<input id="pack-name" placeholder="例：マスター" type="text"/></label>
+</div>
+<div class="row">
+<label class="field">作者（任意）<input id="pack-author" placeholder="例：ODD DESIGN" type="text"/></label>
+<label class="field">CV・声を当てた人（任意）<input id="pack-cv" placeholder="例：〇〇" type="text"/></label>
+<label class="field">朝の通知のセリフ（任意）<input id="pack-notice-text" maxlength="80" placeholder="例：おはよう。今日もいい朝にしようね。" type="text"/></label>
+</div>
+<h3>アイコン（任意）</h3>
+<div class="row">
+<canvas height="96" id="icon-preview" style="border: 1px solid #ccc; border-radius: 6px" width="96"></canvas>
+<label class="field">画像を選ぶ（PNG・JPEG）<input accept="image/png,image/jpeg" id="icon-file" type="file"/></label>
+<button id="icon-clear" type="button">アイコンを外す</button>
+</div>
+<ul class="problems" id="info-problems"></ul>
+<details class="optional" id="section-voice"><summary>声を入れる（なくても大丈夫）</summary>
+<p aria-live="polite" class="hint" id="voice-status" role="status"></p>
+<p class="hint" id="voice-empty">声はあとから入れられます。</p>
+<div id="voice-list"></div>
+<details class="voice-bulk"><summary>まとめて追加する</summary>
+<label class="field">名前で分からない音声の追加先
+          <select id="voice-default-slot"><option value="greeting">おはよう</option><option value="tap">ホームでタップ</option><option value="start">始める</option><option value="next">次のステップ</option><option value="complete">完走</option></select>
+</label>
+<div class="drop" id="voice-drop">
+<strong>ここにMP3をまとめてドロップ</strong>
+          または <label class="file-btn">ファイルを選ぶ<input accept=".mp3,audio/mpeg" id="voice-file" multiple="" type="file"/></label>
+</div>
+</details>
+</details><details class="optional" id="section-stamp"><summary>ハンコを作る</summary>
+<div class="stamp-layout">
+<div>
+<div class="choice">
+<label><input name="stamp-src" type="radio" value="psd"/>PSD の stamp</label>
+<label><input name="stamp-src" type="radio" value="image"/>画像から</label>
+<label><input name="stamp-src" type="radio" value="text"/>文字で作る</label>
+</div>
+<div class="stamp-opts" data-src="psd">
+</div>
+<div class="stamp-opts" data-src="image">
+<div class="drop" id="stamp-drop">
+<strong>ここに画像（PNG・JPG）をドロップ</strong>
+              または <label class="file-btn">ファイルを選ぶ<input accept="image/png,image/jpeg" id="stamp-file" type="file"/></label>
+</div>
+<div id="settings-stamp">
+<label class="field" style="margin-top:10px">形にする濃さ <input id="stamp-threshold" max="250" min="20" step="5" type="range" value="160"/></label>
+<label style="font-size:13px"><input id="stamp-invert" type="checkbox"/> 明るいところを形にする（白い線の画像など）</label>
+<div class="row">
+<label class="field" style="flex: 0 1 200px">枠で囲む
+                  <select id="stamp-image-frame"><option value="none">囲まない</option><option value="circle">丸</option><option value="double">二重丸</option><option value="square">角</option></select>
+</label>
+</div>
+</div>
+</div>
+<div class="stamp-opts" data-src="text">
+<div class="row">
+<label class="field">文字（4 文字まで。1 字は大きく、2〜3 字は縦、4 字は 2×2）<input id="stamp-text" maxlength="4" type="text"/></label>
+</div>
+<div class="row">
+<label class="field">枠
+                <select id="stamp-frame"><option value="circle">丸</option><option value="double">二重丸</option><option value="square">角</option></select>
+</label>
+<label class="field">書体
+                <select id="stamp-font"><option value="mincho">明朝</option><option value="gothic">ゴシック</option><option value="round">丸ゴシック</option></select>
+</label>
+<label class="field">太さ
+                <select id="stamp-weight"><option value="0.7">細い</option><option selected="" value="1">ふつう</option><option value="1.4">太い</option></select>
+</label>
+</div>
+</div>
+<ul class="problems" id="stamp-problems"></ul>
+</div>
+<div class="stamp-previews">
+<canvas height="200" id="stamp-shape" width="200"></canvas>
+<div class="mini">書き出す形（黒一色）</div>
+<canvas height="150" id="stamp-card" width="240"></canvas>
+<div class="mini">スタンプカードでの見え方（目安）</div>
+</div>
+</div>
+</details><details class="optional"><summary>細かい設定</summary><label class="field">キャラ ID（半角英数字の小文字と _）<input id="pack-id" placeholder="例：master_01" type="text"/></label><div class="row">
+<label class="field" style="flex: 0 1 300px">MOD レベル
+          <select id="level">
+<option value="1">Lv1（パーツの差し替え）</option>
+<option value="2">Lv2（動く黒目・髪の揺れ）</option>
+</select>
+</label>
+</div><label class="field">版（任意）<input id="pack-version" placeholder="例：1.0" type="text"/></label></details></section>
+
+<section class="panel" data-tab="save" data-title="保存する">
+<h2>保存する</h2><p class="hint">保存したファイルを、アプリの「追加スタッフを迎える」で開きます。</p>
+<ul class="checklist" id="checklist"></ul>
+<button class="primary" disabled="" id="download">アプリ用に保存</button>
+<details>
+<summary>config.json の中身を見る</summary>
+<textarea id="config-json" readonly=""></textarea>
+</details>
+</section>
+</div>
+<footer class="nav">
+<button id="prev">← 前へ</button>
+<div id="status"></div>
+<button class="next" id="next">次へ →</button>
+</footer>
+</div>
+<script src="vendor/ag-psd.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="js/structure.js"></script>
+<script src="js/export.js"></script>
+<script src="js/motion_rig.js"></script>
+<script src="js/animator.js"></script>
+<script src="js/stamp.js"></script>
+<script src="js/joint_lab.js"></script>
+<script src="js/joint_expressions.js"></script>
+<script src="js/maker_joint.js"></script>
+<script src="js/home_framing.js"></script>
+<script src="js/home_geometry.js"></script>
+<script src="js/home_preview_assets.js"></script>
+<script src="js/home_reference_preview.js"></script>
+<script src="js/home_preview.js"></script>
+<script src="js/work_notes.js"></script>
+<script src="js/project.js"></script>
+<script src="js/voice_audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

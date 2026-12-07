@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ohayo!｜PSDから表情を選ぶ</title><link rel="stylesheet" href="psd-expression.css"></head><body>
+<div class="notice">PSDの表情選び・試作版。呼吸・瞬き・髪揺れには元のメーカーと同じ描画機能を使います。調整用MODを元のメーカーで開くと、動き・声・印影を続けて調整できます。</div>
+<header><div><span class="eyebrow">OHAYO! CREATOR DESK</span><h1>描いたままから、朝の姿へ。</h1></div><a href="index.html">通常のメーカーへ</a></header>
+<main>
+<aside>
+  <div class="preview-head"><h2>見え方</h2><span id="preview-label">PSDを選んでください</span></div>
+  <div class="views" role="group" aria-label="表示する画像"><button id="view-result" aria-pressed="true">選んだ姿</button><button id="view-original" aria-pressed="false">元の全体画像</button><button id="view-home" aria-pressed="false">ホーム</button><button id="view-motion" aria-pressed="false" disabled>動き</button><button id="view-reference" aria-pressed="false" disabled>基準のPNG</button></div>
+  <div class="preview checker" id="preview"><img id="preview-image" alt="選んだレイヤーを重ねたキャラクター" hidden><p id="empty-preview">まずは、PSDを選びましょう。<br>レイヤー名はそのままで大丈夫です。</p></div>
+  <canvas id="motion-preview" class="checker" aria-label="元のメーカーと同じ描画による動きのプレビュー" hidden></canvas>
+  <p id="motion-warning" class="caption" role="status" hidden></p>
+  <div class="home" id="home-preview" hidden><div class="wall"></div><div class="date">11.01 <small>SUN</small></div><img id="home-image" alt="ホームの配置の目安"><div class="counter"></div><div class="greet">おはよう！</div></div>
+  <p class="caption">ホームは基準サイズでの目安です。原本のPSDや、描いたパーツには書き込みません。</p>
+  <p id="status" role="status" aria-live="polite">画像と声は、このPCの中だけで扱います。</p>
+  <div id="error" role="alert" hidden></div>
+</aside>
+<div class="work">
+<section class="paper"><span class="eyebrow">01 · OPEN YOUR DRAWING</span><h2>PSDを、いつもの名前のまま。</h2><p>目や口のフォルダがあれば、候補を見つけます。名前の付け直しは不要です。</p><div class="actions"><button class="button primary" id="choose-psd">PSDを選ぶ</button><input type="file" id="psd-file" accept=".psd" hidden><span id="source-info" class="small"></span></div><p class="small muted">このページは、作者自身がPSDから制作する入口です。完成した配布MODの編集はできません。</p></section>
+<fieldset id="editor" disabled>
+<section class="paper"><span class="eyebrow">02 · CHOOSE THE EXPRESSION</span><h2>ふだんの目と口を、選びましょう。</h2><p>選んだ差分だけを重ねます。差分の下地が必要な場合は、自動で一緒に表示します。</p>
+  <label class="field">目が入っているフォルダ<select id="eyes-group"><option value="">指定しない・表示をそのまま使う</option></select></label><div class="candidates" id="eyes-candidates" role="group" aria-label="ふだんの目の候補"></div>
+  <label class="field">口が入っているフォルダ<select id="mouth-group"><option value="">指定しない・表示をそのまま使う</option></select></label><div class="candidates" id="mouth-candidates" role="group" aria-label="ふだんの口の候補"></div>
+  <details><summary>ほかの表情やパーツの表示を変える</summary><p class="small">青ざめ・飾りなど、今の姿に使わないものは外せます。目・口で選んだ項目は、そちらの選択で管理します。</p><div id="layer-list"></div></details>
+  <details><summary>色や輪郭を、基準のPNGと見比べる</summary><p class="small">描画ソフトから書き出した、意図どおりのPNGがあれば選んでください。半透明部分・合成・色の再現には違いが出る場合があります。違う場合は無理に保存せず、そのPNGを使う方法を検討します。</p><button class="button" id="choose-reference">基準のPNGを選ぶ</button><input type="file" id="reference-file" accept="image/png" hidden></details>
+</section>
+<section class="paper"><span class="eyebrow">03 · MOTION FROM THE ORIGINAL MAKER</span><h2>元のメーカーの動きを、使う。</h2>
+  <label class="check"><input id="motion-breath" type="checkbox" checked><span>呼吸を付ける</span></label>
+  <p class="small muted">瞬きは、作者が閉じ目を選んだ場合だけ付けます。視線が違うだけの差分を、閉じ目として自動では使いません。</p>
+  <div class="fields"><label class="field">閉じ目<select id="closed-eye"><option value="">指定しない・瞬きなし</option></select></label><label class="field">途中の半目（任意）<select id="half-eye"><option value="">使わない</option></select></label></div>
+  <details><summary>髪揺れを付ける（まず1パーツ）</summary><label class="field">揺らす髪のレイヤー・フォルダ<select id="hair-layer"><option value="">使わない</option></select></label><img id="hair-sample" class="checker" alt="選んだ髪のパーツ" style="max-width:220px;max-height:150px;object-fit:contain" hidden><p class="small">通常合成の独立したパーツを選びます。髪を最前面に重ねるので、目・前髪の重なりと、揺れたときの隙間を確認してください。</p><button class="button" id="pick-pivot" disabled>髪の根元を画像で指定</button><p id="pivot-label" class="small muted">未指定の場合は、髪の上寄りを仮の根元にします。</p></details>
+  <div class="actions"><button class="button" id="build-motion">動きをプレビュー</button></div><p class="small muted">速さ・大きさ・揺れ幅は、調整用MODを保存して元のメーカーの「4 動き」で調整できます。口パクは今回は追加しません。</p>
+  <p class="small"><a href="joint-lab.html">両手を合わせたまま呼吸する実験へ</a>（別ページ・PNGで比較。MODにはまだ保存できません）</p>
+</section>
+<section class="paper"><span class="eyebrow">04 · CHECK AND SAVE</span><h2>見え方を確認して、次へ。</h2><label class="check"><input id="trim" type="checkbox" checked><span>透明な余白を整えて、キャラを見やすくする</span></label><p class="small muted">絵の縦横比を保ち、4:5の枠に収めます。白い背景や、描いてある部分は消しません。</p>
+  <div class="fields"><label class="field">キャラの名前<input id="character-name" type="text" maxlength="20" placeholder="例：とわさん"></label><label class="field">絵の作者<input id="author" type="text" placeholder="作者名・活動名"></label></div>
+  <details><summary>MODにする場合のハンコとアイコン</summary><label class="field">ハンコの文字（4文字まで）<input id="stamp-text" type="text" maxlength="4" value="朝"></label><p class="small">ハンコは二重丸の文字印。アイコンにはキャラの全体を縮小して使います。声は入れずに保存します。あとから元のメーカーでボイスや印影を追加できます。</p></details>
+  <label class="check"><input id="approve" type="checkbox"><span>目・口の組み合わせと、色・輪郭の見え方を確認しました</span></label>
+  <label class="check"><input id="permission" type="checkbox"><span>今回の制作・配布に必要な、絵の使用許可を確認しました</span></label>
+  <div class="actions"><button class="button primary" id="save-motion" disabled>調整用MODを保存</button><a href="index.html" target="_blank" rel="noopener">元のメーカーを開く</a></div>
+  <p class="small">保存したzipを、元のメーカーの「1 PSD → 作ったMODを直す」で開き、「4 動き」へ進んでください。途中保存やボイス追加も、そのまま使えます。</p>
+  <details><summary>動かさない画像として保存する</summary><div class="actions"><button class="button" id="save-png" disabled>1枚絵のPNGを保存</button><button class="button" id="save-mod" disabled>固定画MODを保存</button></div></details>
+  <p class="small muted">完成品にはPSDの原本や、選ばなかった差分は含めません。制作を続けるために、原本は手元に残してください。</p>
+</section>
+</fieldset>
+</div>
+</main>
+<script src="vendor/ag-psd.js"></script><script src="vendor/jszip.min.js"></script><script src="js/structure.js"></script><script src="js/export.js"></script><script src="js/stamp.js"></script><script src="js/animator.js"></script><script src="js/psd_expression.js"></script><script src="js/motion_bridge.js"></script><script src="js/psd_expression_app.js"></script>
+</body></html>
