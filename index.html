@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Ohayo! MOD メーカー</title>
+<title>Ohayo! MOD メーカー v0.1.0-beta.1</title>
 <style>
   @font-face {font-family:ZenMaruGothic;src:url('assets/fonts/ZenMaruGothic-Bold.ttf');font-weight:700}
   .home-options {padding:8px 12px;background:var(--card);border-radius:10px;margin:6px 0;font-size:12px}
@@ -178,6 +178,9 @@
   #mj-metrics{display:none;}
   .preview-mode {margin:12px 0;}
   @media(max-width:860px){body{display:block}.stage-col{position:relative;height:52vh;min-height:330px;border-right:0;padding:10px}.brand h1{font-size:18px}.stage-col #preview{height:auto}.work-col{height:auto;min-height:48vh}.panel-wrap{overflow:visible;margin:0 10px}nav.tabs{padding:10px 10px 0}nav.tabs button{font-size:14px}.stage-col>.mini,.stage-col>#slot-buttons{display:none}.panel{padding:18px}#settings label{grid-template-columns:110px minmax(60px,1fr) 62px}.project-bar{padding:10px}.brand{display:none}}
+
+  .maker-release { font-size: 13px; font-weight: 700; color: var(--wood); align-self: center;
+    padding: 4px 6px; white-space: nowrap; text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -210,7 +213,7 @@
 <div id="slot-buttons"></div>
 </div>
 <div class="work-col">
-<div class="project-bar">
+<div class="project-bar"><a href="release-notes.html" class="maker-release" aria-label="MODメーカー v0.1.0-beta.1 の更新履歴">v0.1.0-beta.1</a>
 <button disabled="" id="undo">元に戻す</button><button disabled="" id="redo">やり直す</button>
 <button disabled="" id="project-save">途中で保存</button>
 <label class="file-btn">制作ファイルを開く<input accept=".ohayo-project,application/json" id="project-file" type="file"/></label>
